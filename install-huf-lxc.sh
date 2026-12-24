@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Container-side installer. It is started by ct/huf.sh through Community Scripts build.func.
+# Container-side installer. It is started by huf.sh through Community Scripts build.func.
 set -Eeuo pipefail
 
 source /dev/stdin <<<"$FUNCTIONS_FILE_PATH"
@@ -251,13 +251,8 @@ Operational checks:
 EOF
 
 unset ADMIN_PASSWORD DB_ROOT_PASSWORD
-# `motd_ssh` from the Community Scripts runtime disables every Ubuntu MOTD
-# script using a glob. Ubuntu 24.04 may retain a non-writable release-upgrade
-# script in an unprivileged LXC, turning that cosmetic step into a false failed
-# install. Skip the optional MOTD customization; HUF services are already ready.
-# Community Scripts' `motd_ssh` normally applies the user's SSH_ROOT selection,
-# but its cosmetic MOTD chmod step can fail in an unprivileged Ubuntu LXC.
-# Preserve the requested root SSH behavior independently of that optional MOTD work.
+# motd_ssh is skipped: its `chmod -x /etc/update-motd.d/*` can fail in an
+# unprivileged Ubuntu LXC and fail the install. Apply its SSH_ROOT setting here.
 if [[ "${SSH_ROOT:-no}" == "yes" ]]; then
   sed -i 's/^#PermitRootLogin prohibit-password$/PermitRootLogin yes/' /etc/ssh/sshd_config
   # `sshd -t` requires this privilege-separation runtime directory. It is

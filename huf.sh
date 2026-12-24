@@ -9,10 +9,7 @@ REPO_RAW="https://raw.githubusercontent.com/SahilUX/huf-proxmox-helper/main"
 INSTALL_URL="${REPO_RAW}/install-huf-lxc.sh"
 BUILD_URL="https://raw.githubusercontent.com/community-scripts/ProxmoxVE/main/misc/build.func"
 
-# Community Scripts selects the next available CT ID for Default Install and
-# exposes CT ID in Advanced Install. Do not reserve a fixed ID here.
-# `var_ctid` is therefore deliberately left unset until build.func's variables
-# screen resolves it.
+# Don't set var_ctid: build.func picks the next free ID, editable in Advanced Install.
 var_tags="${var_tags:-ai;automation}"
 var_cpu="${var_cpu:-4}"
 var_ram="${var_ram:-4096}"
@@ -25,13 +22,13 @@ var_unprivileged="${var_unprivileged:-1}"
 # Download Community Scripts runtime functions once at launcher startup. The
 # upstream build function otherwise makes a second raw-GitHub request mid-build;
 # that request can transiently fail after the LXC was already created. Supply
-# the verified copy to build.func instead.
+# the copy downloaded here to build.func instead.
 BUILD_FUNC="$(curl -fsSL "$BUILD_URL")"
 HUF_FUNCTIONS_FILE_PATH="$(curl -fsSL "https://raw.githubusercontent.com/community-scripts/ProxmoxVE/main/misc/install.func")"
 [[ ${#BUILD_FUNC} -gt 1000 ]] || { echo "Unable to download Community Scripts build functions." >&2; exit 1; }
 [[ ${#HUF_FUNCTIONS_FILE_PATH} -gt 1000 ]] || { echo "Unable to download Community Scripts install functions." >&2; exit 1; }
 export HUF_FUNCTIONS_FILE_PATH
-# Use the reviewed HUF payload and the downloaded install-function payload.
+# Point build.func at this repo's installer and the downloaded install functions.
 BUILD_FUNC="${BUILD_FUNC//https:\/\/raw.githubusercontent.com\/community-scripts\/ProxmoxVE\/main\/install\/\$\{var_install\}.sh/$INSTALL_URL}"
 _func_fetch='export FUNCTIONS_FILE_PATH="$(curl -fsSL "$_func_url")"'
 _func_cached='export FUNCTIONS_FILE_PATH="$HUF_FUNCTIONS_FILE_PATH"'
@@ -43,10 +40,6 @@ header_info "$APP"
 variables
 color
 catch_errors
-
-# build.func performs the standard Community Scripts collision check and
-# selection flow (next available CT ID by default, editable in Advanced).
-# Do not add a second fixed-ID check here.
 
 FRAPPE_MAJOR="$(whiptail --backtitle "Proxmox VE Helper Scripts" --title "HUF: Frappe Bench Version" \
   --radiolist "Choose the Frappe Bench major version for a fresh HUF installation.\n\nFrappe 15 is the supported default. Frappe 16 is currently blocked because HUF's current LiteLLM constraint conflicts with Python 3.14." \
